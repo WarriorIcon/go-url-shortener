@@ -1,0 +1,17 @@
+**
+!go.mod
+!go.sum
+!api/
+!api/**
+!app/
+!app/**
+!business/
+!business/**
+!internal/
+!internal/**
+!tests/fixtures/redirect-target/
+!tests/fixtures/redirect-target/**
+**/.env*
+**/.secrets
+**/*.pem
+**/*.key

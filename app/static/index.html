@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>URL Shortener</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <header>
+      <svg class="mark" aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M10 8 13 5a4.25 4.25 0 0 1 6 6l-3 3M14 16l-3 3a4.25 4.25 0 0 1-6-6l3-3M9 15l6-6"/>
+      </svg>
+      <h1>URL Shortener</h1>
+      <p class="intro">Paste a long URL to create a link you can copy and open.</p>
+    </header>
+
+    <form id="shorten-form" method="post">
+      <label for="destination">Destination URL</label>
+      <input id="destination" name="url" type="url" inputmode="url"
+        placeholder="https://example.com/a/long/link" maxlength="2048"
+        autocomplete="url" autocapitalize="none" spellcheck="false"
+        aria-describedby="destination-hint" required>
+      <p id="destination-hint" class="hint">Include <code>https://</code> or <code>http://</code>.</p>
+      <div class="actions">
+        <button id="shorten-button" type="submit">Shorten URL</button>
+      </div>
+    </form>
+
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <section id="result" class="result" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading">Your short link</h2>
+      <div class="link-row">
+        <a id="short-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <button id="copy-button" class="secondary" type="button">Copy link</button>
+      </div>
+      <input id="copy-value" type="text" readonly aria-label="Short link for manual copying" hidden>
+      <p class="hint">Open the link to visit your destination. It opens in a new tab.</p>
+      <p id="destination-summary" class="destination-summary"></p>
+    </section>
+
+    <footer>Anyone with the short link can see the destination. Avoid sharing private URLs.</footer>
+  </main>
+</body>
+</html>

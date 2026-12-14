@@ -1,0 +1,215 @@
+openapi: 3.0.3
+info:
+  title: Go URL Shortener
+  version: 1.0.0
+  description: |
+    Create short links and resolve them without fetching the destination.
+    To verify a redirect, disable automatic redirect following and compare
+    both the status and the complete Location header. Each response carries
+    X-Request-ID. Supply up to 64 letters, digits, dots, dashes or underscores
+    to correlate a request with application logs. Each GET handled by the
+    redirect route also returns a fresh X-Event-ID, including on failures.
+servers:
+  - url: /
+paths:
+  /links:
+    post:
+      operationId: createLink
+      summary: Store a destination in PostgreSQL
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [url]
+              properties:
+                url:
+                  $ref: '#/components/schemas/Destination'
+      responses:
+        '201':
+          description: The mapping was saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, code, redirect_path]
+                properties:
+                  url:
+                    $ref: '#/components/schemas/Destination'
+                  code:
+                    $ref: '#/components/schemas/Code'
+                  redirect_path:
+                    type: string
+                    pattern: '^/r/[A-Za-z0-9_-]{12}$'
+                    example: /r/AbCd01-_eFgH
+        '422':
+          description: The JSON or destination failed validation or the origin is disallowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /r/{code}:
+    get:
+      operationId: resolveLink
+      summary: Return the stored destination as an HTTP redirect
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+        - name: code
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Code'
+      responses:
+        '307':
+          description: The stored URL satisfies the current policy.
+          headers:
+            X-Event-ID:
+              $ref: '#/components/headers/EventID'
+            Location:
+              required: true
+              description: Original URL with exact path, escaping, query and fragment.
+              schema:
+                $ref: '#/components/schemas/Destination'
+            X-Lookup-Source:
+              required: true
+              description: Where the mapping was read.
+              schema:
+                type: string
+                enum: [postgres, redis]
+        '403':
+          description: The stored URL no longer satisfies the current policy.
+          headers:
+            X-Event-ID:
+              $ref: '#/components/headers/EventID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The code is malformed or unknown.
+          headers:
+            X-Event-ID:
+              $ref: '#/components/headers/EventID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The database lookup failed.
+          headers:
+            X-Event-ID:
+              $ref: '#/components/headers/EventID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /livez:
+    get:
+      operationId: liveness
+      summary: Check that the HTTP process can answer requests
+      responses:
+        '200':
+          description: The process is alive.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [alive]
+  /readyz:
+    get:
+      operationId: readiness
+      summary: Check the link schema, application grants and database write mode
+      responses:
+        '200':
+          description: The expected schema and grants are present and the session is writable. Redis is optional.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ready]
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /metrics:
+    get:
+      operationId: metrics
+      summary: Collect Prometheus metrics
+      responses:
+        '200':
+          description: HTTP, cache and database metrics.
+          content:
+            text/plain:
+              schema:
+                type: string
+  /ui-config:
+    get:
+      operationId: uiConfig
+      summary: Get the destination policy for the form
+      responses:
+        '200':
+          description: Active policy name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [destination_policy]
+                additionalProperties: false
+                properties:
+                  destination_policy:
+                    type: string
+                    enum: [any-http, allowlist]
+components:
+  headers:
+    EventID:
+      description: Server-generated ID for one redirect attempt. Match it to the event_id in the completion log.
+      required: true
+      schema:
+        type: string
+        example: ZKAHHAMIYJVYC6UHF6AVXZ6PBE
+  parameters:
+    RequestID:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: The server replaces missing or invalid identifiers.
+      schema:
+        type: string
+        pattern: '^[a-zA-Z0-9_.-]{1,64}$'
+  schemas:
+    Code:
+      description: Twelve case-sensitive, unpadded Base64URL characters.
+      type: string
+      pattern: '^[A-Za-z0-9_-]{12}$'
+      example: AbCd01-_eFgH
+    Destination:
+      type: string
+      format: uri
+      maxLength: 2048
+      description: An absolute ASCII HTTP or HTTPS URL without credentials.
+      example: 'https://example.com/a%20b?x=1&y=2#details'
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+  responses:
+    Unavailable:
+      description: Storage is unavailable or a unique code could not be allocated.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
