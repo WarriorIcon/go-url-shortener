@@ -5,7 +5,7 @@ Redis caches repeat reads. If Redis disappears, existing and new links still
 work. Each redirect identifies which store answered it. Its event ID links
 the first HTTP response to one structured log record.
 
-[HTTP API](docs/api.yaml) · [Use the image](docs/container.md) · [Run the checks](docs/local-validation.md) · [Results](docs/results.md) · [Design decisions](docs/decisions.md)
+[HTTP API](docs/api.yaml) · [Use the image](docs/container.md) · [Publish and verify](docs/release.md) · [Run the checks](docs/local-validation.md) · [Results](docs/results.md) · [Design decisions](docs/decisions.md)
 
 ## Start locally
 
