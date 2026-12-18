@@ -1,5 +1,5 @@
 name: Shortener image
-run-name: Shortener image · ${{ inputs.operation }} · ${{ github.ref_name }}
+run-name: Shortener image · ${{ inputs.operation }} · ${{ github.ref_name }} ${{ inputs.operation == 'verify-public' && inputs.digest || '' }}
 
 on:
   workflow_dispatch:
